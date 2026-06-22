@@ -1,0 +1,85 @@
+### Event Booking System — REST client scratchpad
+### Use with the VS Code "REST Client" extension, or as a copy/paste reference.
+### Run requests top-to-bottom; tokens are captured into variables automatically.
+
+@host = http://localhost:4000
+
+### Health + queue stats
+GET {{host}}/health
+
+### --- Register an organizer ---
+# @name registerOrganizer
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "name": "Olivia Organizer", "email": "olivia@events.com", "password": "pass123", "role": "organizer" }
+
+### --- Register a customer ---
+# @name registerCustomer
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "name": "Alice Customer", "email": "alice@mail.com", "password": "pass123", "role": "customer" }
+
+@organizerToken = {{registerOrganizer.response.body.token}}
+@customerToken = {{registerCustomer.response.body.token}}
+
+### --- Login (alternative to using the register token) ---
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "olivia@events.com", "password": "pass123" }
+
+### --- Organizer creates an event ---
+# @name createEvent
+POST {{host}}/api/events
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{
+  "title": "Tech Conference 2026",
+  "description": "A day of backend systems talks",
+  "venue": "Bangalore Convention Centre",
+  "startsAt": "2026-12-01T10:00:00.000Z",
+  "totalTickets": 100,
+  "price": 25
+}
+
+@eventId = {{createEvent.response.body.event.id}}
+
+### --- Browse events (any authenticated user) ---
+GET {{host}}/api/events?upcomingOnly=true&page=1&limit=20
+Authorization: Bearer {{customerToken}}
+
+### --- Get a single event ---
+GET {{host}}/api/events/{{eventId}}
+Authorization: Bearer {{customerToken}}
+
+### --- Customer books tickets (triggers Background Task 1) ---
+POST {{host}}/api/events/{{eventId}}/bookings
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{ "quantity": 2 }
+
+### --- Customer lists their own bookings ---
+GET {{host}}/api/bookings
+Authorization: Bearer {{customerToken}}
+
+### --- Organizer updates the event (triggers Background Task 2) ---
+PUT {{host}}/api/events/{{eventId}}
+Authorization: Bearer {{organizerToken}}
+Content-Type: application/json
+
+{ "venue": "Hyderabad International Convention Centre", "price": 30 }
+
+### --- Organizer views all bookings for their event ---
+GET {{host}}/api/events/{{eventId}}/bookings
+Authorization: Bearer {{organizerToken}}
+
+### --- RBAC demo: customer tries to create an event (expect 403) ---
+POST {{host}}/api/events
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{ "title": "Nope", "startsAt": "2026-12-01T10:00:00.000Z", "totalTickets": 10, "price": 5 }

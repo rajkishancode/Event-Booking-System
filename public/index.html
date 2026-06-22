@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎟️ Event Booking System</title>
+  <style>
+    :root {
+      --bg: #0f1226;
+      --bg2: #171a36;
+      --card: #1d2147;
+      --line: #2c2f5e;
+      --text: #e8eaff;
+      --muted: #9aa0d4;
+      --accent: #6d5efc;
+      --accent2: #3ddc97;
+      --danger: #ff5d73;
+      --warn: #ffb454;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(1200px 600px at 80% -10%, #25204a 0%, var(--bg) 55%);
+      color: var(--text); min-height: 100vh;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 28px; border-bottom: 1px solid var(--line);
+      background: rgba(15,18,38,.7); backdrop-filter: blur(8px);
+      position: sticky; top: 0; z-index: 10;
+    }
+    header .brand { font-size: 20px; font-weight: 700; }
+    header .who { font-size: 14px; color: var(--muted); display: flex; gap: 12px; align-items: center; }
+    .badge {
+      font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+      padding: 3px 10px; border-radius: 999px; font-weight: 700;
+    }
+    .badge.organizer { background: rgba(109,94,252,.2); color: #b3a9ff; border: 1px solid #4a3fd0; }
+    .badge.customer { background: rgba(61,220,151,.15); color: #7ff0c0; border: 1px solid #2a9c6c; }
+    main { max-width: 1040px; margin: 28px auto; padding: 0 20px; }
+    .card {
+      background: linear-gradient(180deg, var(--card), var(--bg2));
+      border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 22px; margin-bottom: 22px;
+    }
+    h2 { margin: 0 0 16px; font-size: 18px; }
+    h3 { margin: 0 0 6px; font-size: 16px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 6px; }
+    input, select, textarea {
+      width: 100%; padding: 11px 13px; border-radius: 10px;
+      border: 1px solid var(--line); background: #11142e; color: var(--text);
+      font-size: 14px; font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+    button {
+      cursor: pointer; border: none; border-radius: 10px; font-weight: 600;
+      padding: 11px 18px; font-size: 14px; color: #fff;
+      background: var(--accent); transition: transform .05s, opacity .2s;
+    }
+    button:hover { opacity: .92; }
+    button:active { transform: translateY(1px); }
+    button.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+    button.green { background: var(--accent2); color: #04261a; }
+    button.danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+    button.sm { padding: 7px 12px; font-size: 13px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+    .tab {
+      padding: 10px 18px; border-radius: 10px; cursor: pointer; font-weight: 600;
+      background: transparent; border: 1px solid var(--line); color: var(--muted);
+    }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .event {
+      border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+      margin-bottom: 14px; background: #14173200;
+    }
+    .event .top { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+    .event h3 { margin-bottom: 4px; }
+    .meta { font-size: 13px; color: var(--muted); margin: 2px 0; }
+    .pill {
+      display: inline-block; font-size: 12px; padding: 3px 9px; border-radius: 999px;
+      background: rgba(61,220,151,.13); color: var(--accent2); border: 1px solid #2a9c6c;
+    }
+    .pill.low { background: rgba(255,93,115,.13); color: var(--danger); border-color: var(--danger); }
+    .pill.gray { background: #20244c; color: var(--muted); border-color: var(--line); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .center { text-align: center; }
+    .hidden { display: none !important; }
+    .switch { color: var(--accent2); cursor: pointer; text-decoration: underline; }
+    #toast {
+      position: fixed; right: 20px; bottom: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 50;
+    }
+    .toast {
+      min-width: 260px; max-width: 360px; padding: 13px 16px; border-radius: 10px;
+      background: #21254e; border: 1px solid var(--line); border-left: 4px solid var(--accent);
+      box-shadow: 0 8px 30px rgba(0,0,0,.4); font-size: 14px; animation: slide .25s ease;
+    }
+    .toast.ok { border-left-color: var(--accent2); }
+    .toast.err { border-left-color: var(--danger); }
+    .toast.job { border-left-color: var(--warn); }
+    @keyframes slide { from { transform: translateX(40px); opacity: 0; } }
+    .hint {
+      font-size: 13px; color: var(--warn); background: rgba(255,180,84,.08);
+      border: 1px solid rgba(255,180,84,.3); padding: 10px 14px; border-radius: 10px; margin-bottom: 16px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    dialog {
+      border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg2);
+      color: var(--text); padding: 24px; width: min(480px, 92vw);
+    }
+    dialog::backdrop { background: rgba(5,6,18,.6); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🎟️ Event Booking System</div>
+    <div class="who" id="whoami"></div>
+  </header>
+
+  <main>
+    <!-- ============ AUTH SCREEN ============ -->
+    <section id="authScreen">
+      <div class="card" style="max-width: 460px; margin: 40px auto;">
+        <div class="tabs">
+          <div class="tab active" id="tabLogin" onclick="showAuth('login')">Login</div>
+          <div class="tab" id="tabRegister" onclick="showAuth('register')">Register</div>
+        </div>
+
+        <!-- Login -->
+        <div id="loginForm">
+          <h2>Welcome back</h2>
+          <label>Email</label>
+          <input id="loginEmail" type="email" placeholder="olivia@events.com" />
+          <label>Password</label>
+          <input id="loginPassword" type="password" placeholder="pass123" />
+          <div style="margin-top:18px"><button onclick="doLogin()">Login</button></div>
+        </div>
+
+        <!-- Register -->
+        <div id="registerForm" class="hidden">
+          <h2>Create an account</h2>
+          <label>Full name</label>
+          <input id="regName" placeholder="Olivia Organizer" />
+          <label>Email</label>
+          <input id="regEmail" type="email" placeholder="you@mail.com" />
+          <label>Password (min 6 chars)</label>
+          <input id="regPassword" type="password" placeholder="pass123" />
+          <label>I am a…</label>
+          <select id="regRole">
+            <option value="customer">Customer — browse & book events</option>
+            <option value="organizer">Organizer — create & manage events</option>
+          </select>
+          <div style="margin-top:18px"><button onclick="doRegister()">Create account</button></div>
+        </div>
+
+        <p class="muted center" style="margin-top:18px">
+          Demo accounts via <code>npm run seed</code>, or register fresh above.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ ORGANIZER APP ============ -->
+    <section id="organizerApp" class="hidden">
+      <div class="tabs">
+        <div class="tab active" id="oTabEvents" onclick="orgTab('events')">My Events</div>
+        <div class="tab" id="oTabCreate" onclick="orgTab('create')">+ Create Event</div>
+      </div>
+
+      <div id="orgCreate" class="card hidden">
+        <h2>Create a new event</h2>
+        <label>Title</label>
+        <input id="evTitle" placeholder="Tech Conference 2026" />
+        <label>Description</label>
+        <textarea id="evDesc" rows="2" placeholder="A day of backend talks"></textarea>
+        <div class="row">
+          <div><label>Venue</label><input id="evVenue" placeholder="Bangalore" /></div>
+          <div><label>Starts at</label><input id="evDate" type="datetime-local" /></div>
+        </div>
+        <div class="row">
+          <div><label>Total tickets</label><input id="evTickets" type="number" min="1" value="100" /></div>
+          <div><label>Price ($)</label><input id="evPrice" type="number" min="0" value="25" /></div>
+        </div>
+        <div style="margin-top:18px"><button class="green" onclick="createEvent()">Publish event</button></div>
+      </div>
+
+      <div id="orgEvents" class="card">
+        <h2>My Events</h2>
+        <div class="hint">💡 When you update an event, watch the <b>server terminal</b> — Background Job 2 notifies every customer who booked it.</div>
+        <div id="orgEventList"></div>
+      </div>
+    </section>
+
+    <!-- ============ CUSTOMER APP ============ -->
+    <section id="customerApp" class="hidden">
+      <div class="tabs">
+        <div class="tab active" id="cTabBrowse" onclick="custTab('browse')">Browse Events</div>
+        <div class="tab" id="cTabBookings" onclick="custTab('bookings')">My Bookings</div>
+      </div>
+
+      <div id="custBrowse" class="card">
+        <h2>Upcoming Events</h2>
+        <div class="hint">💡 When you book, watch the <b>server terminal</b> — Background Job 1 "sends" your confirmation email.</div>
+        <div id="browseList"></div>
+      </div>
+
+      <div id="custBookings" class="card hidden">
+        <h2>My Bookings</h2>
+        <div id="bookingList"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <!-- Update-event modal -->
+  <dialog id="editDialog">
+    <h2>Update event</h2>
+    <input type="hidden" id="editId" />
+    <label>Title</label><input id="editTitle" />
+    <label>Venue</label><input id="editVenue" />
+    <div class="row">
+      <div><label>Total tickets</label><input id="editTickets" type="number" min="1" /></div>
+      <div><label>Price ($)</label><input id="editPrice" type="number" min="0" /></div>
+    </div>
+    <div class="actions" style="justify-content:flex-end; margin-top:20px">
+      <button class="ghost" onclick="editDialog.close()">Cancel</button>
+      <button class="green" onclick="submitEdit()">Save & notify customers</button>
+    </div>
+  </dialog>
+
+  <!-- Bookings-for-event modal (organizer) -->
+  <dialog id="bookingsDialog">
+    <h2 id="bkTitle">Bookings</h2>
+    <div id="bkBody"></div>
+    <div class="actions" style="justify-content:flex-end; margin-top:18px">
+      <button class="ghost" onclick="bookingsDialog.close()">Close</button>
+    </div>
+  </dialog>
+
+<script>
+/* ---------------- state + helpers ---------------- */
+let token = localStorage.getItem('ebs_token') || null;
+let me = JSON.parse(localStorage.getItem('ebs_user') || 'null');
+
+function toast(msg, kind = '') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + kind;
+  el.innerHTML = msg;
+  document.getElementById('toast').appendChild(el);
+  setTimeout(() => el.remove(), kind === 'job' ? 6000 : 3500);
+}
+
+async function api(path, { method = 'GET', body } = {}) {
+  const res = await fetch('/api' + path, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) throw new Error((data && data.error && data.error.message) || ('HTTP ' + res.status));
+  return data;
+}
+
+function money(n) { return '$' + Number(n).toFixed(2); }
+function fmtDate(iso) {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+/* ---------------- auth screen ---------------- */
+function showAuth(which) {
+  const login = which === 'login';
+  document.getElementById('loginForm').classList.toggle('hidden', !login);
+  document.getElementById('registerForm').classList.toggle('hidden', login);
+  document.getElementById('tabLogin').classList.toggle('active', login);
+  document.getElementById('tabRegister').classList.toggle('active', !login);
+}
+
+async function doRegister() {
+  try {
+    const body = {
+      name: regName.value.trim(),
+      email: regEmail.value.trim(),
+      password: regPassword.value,
+      role: regRole.value,
+    };
+    const data = await api('/auth/register', { method: 'POST', body });
+    onLoggedIn(data);
+    toast('Welcome, ' + data.user.name + '!', 'ok');
+  } catch (e) { toast('❌ ' + e.message, 'err'); }
+}
+
+async function doLogin() {
+  try {
+    const data = await api('/auth/login', {
+      method: 'POST',
+      body: { email: loginEmail.value.trim(), password: loginPassword.value },
+    });
+    onLoggedIn(data);
+    toast('Logged in as ' + data.user.name, 'ok');
+  } catch (e) { toast('❌ ' + e.message, 'err'); }
+}
+
+function onLoggedIn(data) {
+  token = data.token; me = data.user;
+  localStorage.setItem('ebs_token', token);
+  localStorage.setItem('ebs_user', JSON.stringify(me));
+  render();
+}
+
+function logout() {
+  token = null; me = null;
+  localStorage.removeItem('ebs_token');
+  localStorage.removeItem('ebs_user');
+  render();
+}
+
+/* ---------------- top render switch ---------------- */
+function render() {
+  const authed = !!token && !!me;
+  document.getElementById('authScreen').classList.toggle('hidden', authed);
+  document.getElementById('organizerApp').classList.toggle('hidden', !(authed && me.role === 'organizer'));
+  document.getElementById('customerApp').classList.toggle('hidden', !(authed && me.role === 'customer'));
+
+  const who = document.getElementById('whoami');
+  if (authed) {
+    who.innerHTML =
+      '<span class="badge ' + me.role + '">' + me.role + '</span>' +
+      '<span>' + me.name + '</span>' +
+      '<button class="ghost sm" onclick="logout()">Logout</button>';
+    if (me.role === 'organizer') loadOrgEvents();
+    else loadBrowse();
+  } else {
+    who.innerHTML = '';
+  }
+}
+
+/* ---------------- organizer ---------------- */
+function orgTab(which) {
+  const create = which === 'create';
+  document.getElementById('orgCreate').classList.toggle('hidden', !create);
+  document.getElementById('orgEvents').classList.toggle('hidden', create);
+  document.getElementById('oTabCreate').classList.toggle('active', create);
+  document.getElementById('oTabEvents').classList.toggle('active', !create);
+}
+
+async function createEvent() {
+  try {
+    const body = {
+      title: evTitle.value.trim(),
+      description: evDesc.value.trim(),
+      venue: evVenue.value.trim(),
+      startsAt: evDate.value ? new Date(evDate.value).toISOString() : '',
+      totalTickets: Number(evTickets.value),
+      price: Number(evPrice.value),
+    };
+    await api('/events', { method: 'POST', body });
+    toast('✅ Event published', 'ok');
+    evTitle.value = evDesc.value = evVenue.value = '';
+    orgTab('events'); loadOrgEvents();
+  } catch (e) { toast('❌ ' + e.message, 'err'); }
+}
+
+async function loadOrgEvents() {
+  try {
+    const data = await api('/events?mine=true');
+    const list = document.getElementById('orgEventList');
+    if (!data.events.length) { list.innerHTML = '<p class="muted">No events yet. Create one above.</p>'; return; }
+    list.innerHTML = data.events.map(e => {
+      const sold = e.totalTickets - e.availableTickets;
+      return `<div class="event">
+        <div class="top">
+          <div>
+            <h3>${esc(e.title)}</h3>
+            <div class="meta">📍 ${esc(e.venue) || '—'} · 🗓️ ${fmtDate(e.startsAt)}</div>
+            <div class="meta">${esc(e.description) || ''}</div>
+          </div>
+          <span class="pill ${e.availableTickets === 0 ? 'low' : ''}">${e.availableTickets}/${e.totalTickets} left</span>
+        </div>
+        <div class="actions">
+          <span class="pill gray">${money(e.price)}</span>
+          <span class="pill gray">${sold} sold</span>
+          <button class="sm" onclick='openEdit(${JSON.stringify(e)})'>✏️ Update</button>
+          <button class="ghost sm" onclick="viewBookings('${e.id}','${esc(e.title)}')">👥 View bookings</button>
+          <button class="danger sm" onclick="deleteEvent('${e.id}')">🗑 Delete</button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) { toast('❌ ' + e.message, 'err'); }
+}
+
+function openEdit(e) {
+  editId.value = e.id;
+  editTitle.value = e.title;
+  editVenue.value = e.venue;
+  editTickets.value = e.totalTickets;
+  editPrice.value = e.price;
+  editDialog.showModal();
+}
+
+async function submitEdit() {
+  try {
+    await api('/events/' + editId.value, {
+      method: 'PUT',
+      body: {
+        title: editTitle.value.trim(),
+        venue: editVenue.value.trim(),
+        totalTickets: Number(editTickets.value),
+        price: Number(editPrice.value),
+      },
+    });
+    editDialog.close();
+    toast('🔔 Event updated — booked customers are being notified (see server log)', 'job');
+    loadOrgEvents();
+  } catch (e) { toast('❌ ' + e.message, 'err'); }
+}
+
+async function deleteEvent(id) {
+  if (!confirm('Delete this event?')) return;
+  try { await api('/events/' + id, { method: 'DELETE' }); toast('Event deleted', 'ok'); loadOrgEvents(); }
+  catch (e) { toast('❌ ' + e.message, 'err'); }
+}
+
+async function viewBookings(id, title) {
+  try {
+    const data = await api('/events/' + id + '/bookings');
+    document.getElementById('bkTitle').textContent = 'Bookings — ' + title;
+    const body = document.getElementById('bkBody');
+    if (!data.bookings.length) { body.innerHTML = '<p class="muted">No bookings yet.</p>'; }
+    else {
+      body.innerHTML =
+        `<p class="muted">${data.totalBookings} booking(s) · ${data.ticketsSold} ticket(s) sold</p>
+        <table><thead><tr><th>Customer</th><th>Email</th><th>Qty</th><th>Total</th><th>Status</th></tr></thead><tbody>` +
+        data.bookings.map(b => `<tr>
+          <td>${esc(b.customer ? b.customer.name : '—')}</td>
+          <td>${esc(b.customer ? b.customer.email : '—')}</td>
+          <td>${b.quantity}</td><td>${money(b.totalPrice)}</td>
+          <td>${b.status}</td></tr>`).join('') + '</tbody></table>';
+    }
+    bookingsDialog.showModal();
+  } catch (e) { toast('❌ ' + e.message, 'err'); }
+}
+
+/* ---------------- customer ---------------- */
+function custTab(which) {
+  const browse = which === 'browse';
+  document.getElementById('custBrowse').classList.toggle('hidden', !browse);
+  document.getElementById('custBookings').classList.toggle('hidden', browse);
+  document.getElementById('cTabBrowse').classList.toggle('active', browse);
+  document.getElementById('cTabBookings').classList.toggle('active', !browse);
+  if (browse) loadBrowse(); else loadBookings();
+}
+
+async function loadBrowse() {
+  try {
+    const data = await api('/events?upcomingOnly=true');
+    const list = document.getElementById('browseList');
+    if (!data.events.length) { list.innerHTML = '<p class="muted">No upcoming events.</p>'; return; }
+    list.innerHTML = data.events.map(e => {
+      const soldOut = e.availableTickets === 0;
+      return `<div class="event">
+        <div class="top">
+          <div>
+            <h3>${esc(e.title)}</h3>
+            <div class="meta">📍 ${esc(e.venue) || '—'} · 🗓️ ${fmtDate(e.startsAt)}</div>
+            <div class="meta">${esc(e.description) || ''}</div>
+          </div>
+          <span class="pill ${soldOut ? 'low' : ''}">${soldOut ? 'Sold out' : e.availableTickets + ' left'}</span>
+        </div>
+        <div class="actions">
+          <span class="pill gray">${money(e.price)} / ticket</span>
+          <input type="number" min="1" max="${e.availableTickets}" value="1" id="qty_${e.id}"
+                 style="width:80px" ${soldOut ? 'disabled' : ''}/>
+          <button class="green sm" onclick="book('${e.id}')" ${soldOut ? 'disabled' : ''}>🎟️ Book</button>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) { toast('❌ ' + e.message, 'err'); }
+}
+
+async function book(id) {
+  try {
+    const qty = Number(document.getElementById('qty_' + id).value) || 1;
+    const data = await api('/events/' + id + '/bookings', { method: 'POST', body: { quantity: qty } });
+    toast('📧 Booked ' + qty + ' ticket(s) — confirmation email queued (see server log)', 'job');
+    loadBrowse();
+  } catch (e) { toast('❌ ' + e.message, 'err'); }
+}
+
+async function loadBookings() {
+  try {
+    const data = await api('/bookings');
+    const list = document.getElementById('bookingList');
+    if (!data.bookings.length) { list.innerHTML = '<p class="muted">No bookings yet. Browse events to book.</p>'; return; }
+    list.innerHTML = data.bookings.map(b => `<div class="event">
+      <div class="top">
+        <div>
+          <h3>${esc(b.event.title || 'Event')}</h3>
+          <div class="meta">📍 ${esc(b.event.venue || '—')} · 🗓️ ${b.event.startsAt ? fmtDate(b.event.startsAt) : '—'}</div>
+          <div class="meta">${b.quantity} ticket(s) · ${money(b.totalPrice)}</div>
+        </div>
+        <span class="pill ${b.status === 'cancelled' ? 'low' : ''}">${b.status}</span>
+      </div>
+      ${b.status === 'confirmed'
+        ? `<div class="actions"><button class="danger sm" onclick="cancel('${b.id}')">Cancel booking</button></div>`
+        : ''}
+    </div>`).join('');
+  } catch (e) { toast('❌ ' + e.message, 'err'); }
+}
+
+async function cancel(id) {
+  if (!confirm('Cancel this booking? Tickets will be released.')) return;
+  try { await api('/bookings/' + id + '/cancel', { method: 'POST' }); toast('Booking cancelled', 'ok'); loadBookings(); }
+  catch (e) { toast('❌ ' + e.message, 'err'); }
+}
+
+/* ---------------- util ---------------- */
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+// boot
+render();
+</script>
+</body>
+</html>
